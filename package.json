@@ -4,6 +4,7 @@
   "description": "",
   "scripts": {
     "format": "prettier . --write",
+    "typecheck": "nx run-many -t typecheck",
     "lint": "pnpm nx run-many -t lint",
     "lint:fix": "pnpm nx run-many -t lint --fix",
     "test": "echo \"Error: no test specified\" && exit 1",
