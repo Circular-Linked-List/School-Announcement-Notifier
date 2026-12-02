@@ -11,3 +11,11 @@ node_modules/
 # misc
 .DS_store
 Desktop.ini
+
+# caches
+**/.nx/cache
+**/.nx/workspace-data
+**/.nx/migrate-runs
+__pycache__/
+.ruff_cache/
+.pytest_cache/
