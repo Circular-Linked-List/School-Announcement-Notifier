@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "description": "",
   "scripts": {
-    "format": "prettier . --write",
+    "format": "prettier --write . && nx run-many -t format",
     "typecheck": "nx run-many -t typecheck",
     "lint": "pnpm nx run-many -t lint",
     "lint:fix": "pnpm nx run-many -t lint --fix",
@@ -22,7 +22,11 @@
   },
   "lint-staged": {
     "*.{ts,js,mts,mjs,cts,cjs,json,jsonc,md,css,html,yaml}": "prettier --write",
-    "*.ts": "eslint --fix"
+    "*.ts": "eslint --fix",
+    "*.py": [
+      "uv run ruff check --fix",
+      "uv run ruff format"
+    ]
   },
   "packageManager": "pnpm@12.25.1+sha512.a6c677d7034d3d79af136f33db33cd6d4133d73fa565a06bd64a8f096d2537dd87a08d68e18ff377771ff51c18e2ec31be03b44670eb19e241890eae3aed016a",
   "type": "module",
