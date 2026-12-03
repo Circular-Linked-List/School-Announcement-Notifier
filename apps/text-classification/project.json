@@ -1,0 +1,13 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "text-classification",
+  "projectType": "application",
+  "targets": {
+    "lint": {
+      "command": "uv run ruff check {projectRoot}"
+    },
+    "format": {
+      "command": "uv run ruff format {projectRoot}"
+    }
+  }
+}
