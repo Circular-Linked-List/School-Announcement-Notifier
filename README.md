@@ -1,4 +1,4 @@
-# School Announcement Notifiers
+# School Announcement Notifier
 
 ## Prerequisites
 
