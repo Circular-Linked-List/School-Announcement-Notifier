@@ -3,6 +3,7 @@ import fs from 'node:fs/promises';
 import { gfm } from '@joplin/turndown-plugin-gfm';
 import pLimit from 'p-limit';
 import TurndownService from 'turndown';
+import { forEachNormalize } from './lib/normalization.js';
 
 const BASE_URL = 'https://www.nehs.cyc.edu.tw/ischool/widget/site_news';
 const WIDGET_UID = 'WID_0_2_fd93fba862434a040c0079031707ec287338e163';
@@ -44,17 +45,19 @@ async function getNewsList() {
     .map((e) => ({ id: e.newsId, pinned: !!e.top }));
 }
 
-/** @param {string} newsId */
+/** @param {string} newsId*/
 async function getNewsContent(newsId) {
   const params = new URLSearchParams({ nid: newsId, uid: WIDGET_UID });
   const res = await fetch(`${BASE_URL}/news_query_json_content.php?${params}`);
   const [news] = /** @type {NewsContent[]} */ (await res.json());
 
-  return {
-    ...news,
-    title: news.title.trim(),
-    content: clean(turndown.turndown(decodeURIComponent(news.content))),
-  };
+  return /** @type {NewsContent} */ (
+    forEachNormalize({
+      ...news,
+      title: news.title.trim(),
+      content: clean(turndown.turndown(decodeURIComponent(news.content))),
+    })
+  );
 }
 
 /**
