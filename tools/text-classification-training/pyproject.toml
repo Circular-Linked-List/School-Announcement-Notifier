@@ -3,7 +3,6 @@ name = "text-classification"
 version = "0.1.0"
 description = ""
 package = false
-readme = "README.md"
 authors = [
     { name = "Timothy", email = "98647081+Timothy1044@users.noreply.github.com" }
 ]
