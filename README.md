@@ -10,3 +10,11 @@
 pnpm install
 uv sync --all-packages
 ```
+
+## Architectures
+
+See [ARCHITECTURE](./ARCHITECTURE.md)
+
+## Licenses
+
+[MIT](./LICENSE)
