@@ -8,6 +8,7 @@
     "lint": "pnpm nx run-many -t lint",
     "lint:fix": "pnpm nx run-many -t lint --fix",
     "test": "echo \"Error: no test specified\" && exit 1",
+    "tool:get-news": "pnpm --filter get-news build",
     "prepare": "husky"
   },
   "keywords": [],
