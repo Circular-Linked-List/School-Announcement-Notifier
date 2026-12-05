@@ -61,7 +61,7 @@ declare global {
     content: string;
     content_type: 'content';
     resources: string;
-    attachedfile: `${Array<[number, number, string]>}`;
+    attachedfile: string;
     tags: string[];
     permission: NumberString;
     tag_show: number;
