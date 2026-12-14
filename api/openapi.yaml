@@ -1,0 +1,14 @@
+openapi: 3.2.1
+info:
+  title: Lables
+  version: 0.1.0
+paths: {}
+components:
+  schemas:
+    Labels:
+      type: string
+      enum: [
+          'competition.language.english',
+          'competition.language.mandarin',
+          'competition.language.writring',
+        ] # @labels

@@ -9,6 +9,7 @@
     "lint:fix": "pnpm nx run-many -t lint --fix",
     "test": "echo \"Error: no test specified\" && exit 1",
     "tool:get-news": "pnpm --filter get-news build",
+    "script:gen-labels": "node scripts/gen-labels.mjs",
     "prepare": "husky"
   },
   "keywords": [],
