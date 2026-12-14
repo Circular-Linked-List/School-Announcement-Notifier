@@ -19,6 +19,12 @@ Mostly use to get all the news.
 
 Written in JavaScript.
 
+## `apps/api-service`
+
+The api service. Deploying on Cloudflare Workers
+
+Written in TypeScript
+
 ## `apps/web`
 
 It is the frontend, which is built with Next.js. Running on Cloudflare Workers.
