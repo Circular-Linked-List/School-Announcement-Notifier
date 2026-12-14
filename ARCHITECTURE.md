@@ -25,9 +25,9 @@ It is the frontend, which is built with Next.js. Running on Cloudflare Workers.
 
 Written in TypeScript.
 
-## `apps/backend`
+## `apps/dc-bot`
 
-It is the backend, and also provides API services.
+It is the dc-bot
 
 Written in Golang.
 
