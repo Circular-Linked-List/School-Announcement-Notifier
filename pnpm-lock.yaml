@@ -268,7 +268,7 @@ importers:
         specifier: 1.0.0-rc.7
         version: 1.0.0-rc.7(@types/node@26.6.11)
       openapi-typescript:
-        specifier: ^7.13.0
+        specifier: 7.13.0
         version: 7.13.0(typescript@7.0.2)
       tailwindcss:
         specifier: latest
