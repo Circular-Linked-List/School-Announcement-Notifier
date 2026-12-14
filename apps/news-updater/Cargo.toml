@@ -3,3 +3,8 @@ name = "news-updater"
 version = "0.1.0"
 edition = "2024"
 publish = false
+
+[dependencies]
+reqwest = { version = "0.13.5", features = ["json", "query"] }
+serde = { version = "1.0.230", features = ["derive"] }
+tokio = { version = "1.54.2", features = ["full"] }

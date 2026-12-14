@@ -23,5 +23,8 @@ __pycache__/
 # dist
 dist/
 
+# rust
+target/
+
 # local
 docs/notes/reports
