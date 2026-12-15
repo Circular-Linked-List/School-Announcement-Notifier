@@ -1,40 +1,115 @@
 # Architecture
 
-This document describes the high-level architecture of school-announcement-notifier
+This document describes the high-level architecture of school-announcement-notifier.
+
+> Status: early stage. Most of what follows is the intended design.
 
 ## Overview
 
+The system collects announcements from the school website, classifies each one with a text-classification model, stores the results in Postgres, and makes them available on a website and through a Discord bot.
+
+### Container diagram
+
+```mermaid
+flowchart LR
+    user([Student / Discord member])
+    school[School website<br/>nehs.cyc.edu.tw]
+    discord[Discord]
+
+    subgraph system[school-announcement-notifier]
+        updater[news-updater<br/>Rust + ONNX<br/>Oracle Always Free]
+        db[(Postgres)]
+        api[api-service<br/>TypeScript<br/>CF Workers]
+        web[web<br/>Next.js<br/>CF Workers]
+        bot[dc-bot<br/>Go<br/>hosting TBD]
+    end
+
+    updater -->|fetch announcements, HTTPS| school
+    updater -->|write news + labels| db
+    api -.->|read / write| db
+    web -.->|HTTP, OpenAPI| api
+    bot -.->|HTTP, OpenAPI| api
+    bot -.->|send notifications| discord
+    user -.->|browse| web
+    user -.->|read messages| discord
+```
+
+### Main flow: a new announcement
+
+```mermaid
+sequenceDiagram
+    participant S as School website
+    participant U as news-updater
+    participant D as Postgres
+    participant A as api-service
+    participant B as dc-bot
+    participant C as Discord
+
+    U->>S: list latest announcements
+    U->>S: fetch content of each new one
+    U->>U: normalize, then classify (ONNX)
+    U->>D: save announcement and labels
+    B->>A: GET announcements not yet notified (polling)
+    A->>D: query
+    A-->>B: announcements
+    B->>C: post message
+    B->>A: mark as notified (authenticated)
+    A->>D: update
+```
+
 ## Code Map
 
-## `apps/news-updater`
+### `apps/news-updater`
 
-This is an app to get latest news, perform the text-classification, and put the results into the datebase.
+Gets the latest announcements, classifies them, and puts the results into the database. Written in Rust. Plans to run the ONNX model with `ort` on Azure Container Jobs.
 
-Written in Rust.
+### `apps/api-service`
 
-## `tools/get-news`
+The API service, deployed on Cloudflare Workers. Written in TypeScript.
 
-This is a manually triggered tool to gets a target number of news.
-Mostly use to get all the news.
+### `apps/web`
 
-Written in JavaScript.
+The frontend, built with Next.js (through vinext) and running on Cloudflare Workers. Written in TypeScript.
 
-## `apps/api-service`
+### `apps/dc-bot`
 
-The api service. Deploying on Cloudflare Workers
+The Discord bot. Written in Go.
 
-Written in TypeScript
+### `tools/get-news`
 
-## `apps/web`
+A manually triggered tool that fetches a target number of announcements (currently 100) and writes `news.json` and `news.md`. Mostly used to collect training data. Written in JavaScript. It does not write to the database.
 
-It is the frontend, which is built with Next.js. Running on Cloudflare Workers.
+### `tools/text-classification-training`
 
-Written in TypeScript.
+Training tool for the classification model. Written in Python. Expected to produce the ONNX model that `news-updater` loads.
 
-## `apps/dc-bot`
+### `api/`
 
-It is the dc-bot
+The shared contract: `openapi.yaml` and the label definitions in `lables.json`.
 
-Written in Golang.
+### `scripts/`
+
+`gen-labels.mjs` writes the label list from `api/lables.json` into `api/openapi.yaml`.
 
 ## Cross-Cutting Concerns
+
+### Labels
+
+- `api/lables.json` is the single source of truth. Edit it, then run `pnpm script:gen-labels`. Do not edit the enum in `openapi.yaml` by hand.
+- A label is a full path from root to leaf, such as `competition.language.english`. Partial paths are not valid labels.
+
+### Types
+
+Types for the web and backend code are generated from `api/openapi.yaml`.
+
+### Text preprocessing
+
+The text used for training and the text used for inference must be processed the same way. `get-news` converts HTML to Markdown, removes images and bold markers, and applies NFKC normalization. `news-updater` has to match this, or model accuracy may drop.
+
+### Identifying announcements
+
+Use the school site's `newsId` as the unique key to tell which announcements are new. Edits to an existing announcement are not detected.
+
+### Data access
+
+Only `news-updater` (writes) and `api-service` (reads and writes) connect to Postgres. `web` and `dc-bot` go through `api-service`.
