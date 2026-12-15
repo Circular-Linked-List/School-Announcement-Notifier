@@ -1,0 +1,20 @@
+name: Discord notify
+
+on:
+  push:
+  workflow_run:
+    workflows: [CI]        # the `name:` of the CI workflow(s) to watch
+    types: [completed]
+
+permissions:
+  actions: read            # to list the failed jobs
+  contents: read
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: Circular-Linked-List/repo-herald@v1
+        with:
+          push-webhook: ${{ secrets.DISCORD_PUSH_WEBHOOK }}
+          ci-failure-webhook: ${{ secrets.DISCORD_CI_WEBHOOK }}
