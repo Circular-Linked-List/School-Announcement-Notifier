@@ -28,3 +28,7 @@ target/
 
 # local
 docs/notes/reports
+
+# model-training
+tools/model-training/data.db
+tools/model-training/out/

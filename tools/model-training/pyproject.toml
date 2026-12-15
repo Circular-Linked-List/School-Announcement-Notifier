@@ -7,7 +7,10 @@ authors = [
     { name = "Timothy", email = "98647081+Timothy1044@users.noreply.github.com" }
 ]
 requires-python = ">=3.14"
-dependencies = []
+dependencies = [
+    "fastapi>=0.168.1",
+    "uvicorn[standard]>=0.57.0",
+]
 
 [project.scripts]
 model-training = "model_training:main"

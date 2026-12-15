@@ -3,6 +3,21 @@
   "name": "model-training",
   "projectType": "application",
   "targets": {
+    "dev": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "{projectRoot}",
+        "commands": [
+          "uv run uvicorn model_training.server:app --host 127.0.0.1 --reload --reload-dir src",
+          "pnpm --filter model-training-frontend dev"
+        ],
+        "parallel": true
+      }
+    },
+    "test": {
+      "command": "uv run python tests/test_store.py",
+      "options": { "cwd": "{projectRoot}" }
+    },
     "lint": {
       "command": "uv run ruff check {projectRoot}"
     },
