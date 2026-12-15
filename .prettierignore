@@ -1,2 +1,6 @@
 # dependencies
 pnpm-lock.yaml
+
+# skills
+.claude/skills
+.agents/skills
