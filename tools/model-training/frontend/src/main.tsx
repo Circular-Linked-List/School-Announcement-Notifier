@@ -1,6 +1,6 @@
 import { StrictMode, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Check } from 'lucide-react';
+import { Check, Monitor, Moon, Sun } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Kbd } from '@/components/ui/kbd';
@@ -8,6 +8,36 @@ import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
 import type { components } from './api';
 import './style.css';
+
+type Theme = 'auto' | 'light' | 'dark';
+const THEMES: Theme[] = ['auto', 'light', 'dark'];
+const THEME_ICON = { auto: Monitor, light: Sun, dark: Moon };
+const prefersDark = window.matchMedia('(prefers-color-scheme: dark)');
+
+function applyTheme(t: Theme) {
+  document.documentElement.classList.toggle(
+    'dark',
+    t === 'dark' || (t === 'auto' && prefersDark.matches),
+  );
+}
+
+function useTheme() {
+  const [theme, setTheme] = useState<Theme>(() => {
+    const saved = localStorage.getItem('theme');
+    return THEMES.find((t) => t === saved) ?? 'auto';
+  });
+  useEffect(() => {
+    const apply = () => applyTheme(theme);
+    apply();
+    localStorage.setItem('theme', theme);
+    prefersDark.addEventListener('change', apply);
+    return () => prefersDark.removeEventListener('change', apply);
+  }, [theme]);
+  return [
+    theme,
+    () => setTheme(THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length]),
+  ] as const;
+}
 
 type News = components['schemas']['News'];
 type NewsSummary = components['schemas']['NewsSummary'];
@@ -31,6 +61,8 @@ function App() {
   const [current, setCurrent] = useState<News | null>(null);
   const [checked, setChecked] = useState<Set<string>>(new Set());
   const [status, setStatus] = useState('');
+  const [theme, cycleTheme] = useTheme();
+  const ThemeIcon = THEME_ICON[theme];
   const [log, setLog] = useState<string[]>([]);
   const [training, setTraining] = useState(false);
 
@@ -133,6 +165,16 @@ function App() {
         <span role="status" className="ml-2 text-sm text-muted-foreground">
           {status}
         </span>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="ml-auto"
+          onClick={cycleTheme}
+          aria-label={`Theme: ${theme} (click to change)`}
+          title={`Theme: ${theme}`}
+        >
+          <ThemeIcon />
+        </Button>
       </header>
 
       <main className="grid min-h-0 flex-1 grid-cols-[22rem_1fr]">
