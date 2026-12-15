@@ -1,5 +1,5 @@
 [project]
-name = "text-classification"
+name = "model-training"
 version = "0.1.0"
 description = ""
 package = false
@@ -10,7 +10,7 @@ requires-python = ">=3.14"
 dependencies = []
 
 [project.scripts]
-text-classification = "text_classification:main"
+model-training = "model_training:main"
 
 [build-system]
 requires = ["uv_build>=0.13.12,<0.14.0"]

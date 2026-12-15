@@ -1,6 +1,6 @@
 {
   "$schema": "../../node_modules/nx/schemas/project-schema.json",
-  "name": "text-classification",
+  "name": "model-training",
   "projectType": "application",
   "targets": {
     "lint": {

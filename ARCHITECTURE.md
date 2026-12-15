@@ -79,7 +79,7 @@ The Discord bot. Written in Go.
 
 A manually triggered tool that fetches a target number of announcements (currently 100) and writes `news.jsonl`. Mostly used to collect training data. Written in JavaScript. It does not write to the database.
 
-### `tools/text-classification-training`
+### `tools/model-training`
 
 Training tool for the classification model. Written in Python. Expected to produce the ONNX model that `news-updater` loads.
 

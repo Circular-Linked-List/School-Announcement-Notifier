@@ -14,5 +14,5 @@ dev = ["ruff"]
 
 [tool.uv.workspace]
 members = [
-    "tools/text-classification-training",
+    "tools/model-training",
 ]
