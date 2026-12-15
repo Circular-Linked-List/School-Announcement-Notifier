@@ -85,7 +85,7 @@ Local labeling + training tool for the classification model. A FastAPI backend (
 
 ### `api/`
 
-The shared contract: `openapi.yaml` and the label definitions in `lables.json`.
+The shared contract: `openapi.yaml` and the label definitions in `labels.json`.
 
 ### `scripts/`
 
