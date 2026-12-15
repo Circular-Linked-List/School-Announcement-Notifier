@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { gfm } from '@joplin/turndown-plugin-gfm';
 import pLimit from 'p-limit';
@@ -72,9 +71,6 @@ async function main() {
       JSON.stringify({
         title,
         content,
-        hash: createHash('sha256')
-          .update(`${title}\n\n${content}`)
-          .digest('hex'),
       }),
     )
     .join('\n');
