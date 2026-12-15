@@ -77,7 +77,7 @@ The Discord bot. Written in Go.
 
 ### `tools/get-news`
 
-A manually triggered tool that fetches a target number of announcements (currently 100) and writes `news.json` and `news.md`. Mostly used to collect training data. Written in JavaScript. It does not write to the database.
+A manually triggered tool that fetches a target number of announcements (currently 100) and writes `news.jsonl`. Mostly used to collect training data. Written in JavaScript. It does not write to the database.
 
 ### `tools/text-classification-training`
 
