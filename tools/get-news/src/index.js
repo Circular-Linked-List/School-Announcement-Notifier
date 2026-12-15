@@ -7,8 +7,8 @@ import { wf } from './lib/file.js';
 
 const BASE_URL = 'https://www.nehs.cyc.edu.tw/ischool/widget/site_news';
 const WIDGET_UID = 'WID_0_2_fd93fba862434a040c0079031707ec287338e163';
-const NEWS_COUNT = 100;
-const CONCURRENCY = 50;
+const NEWS_COUNT = 5000;
+const CONCURRENCY = 10;
 const __DIRNAME = import.meta.dirname;
 const DIST_PATH = path.join(__DIRNAME, '..', 'dist');
 
@@ -48,7 +48,14 @@ async function getNewsList() {
 /** @param {string} newsId*/
 async function getNewsContent(newsId) {
   const params = new URLSearchParams({ nid: newsId, uid: WIDGET_UID });
-  const res = await fetch(`${BASE_URL}/news_query_json_content.php?${params}`);
+  const url = `${BASE_URL}/news_query_json_content.php?${params}`;
+
+  let res = await fetch(url);
+  for (let i = 1; !res.ok && i <= 3; i++) {
+    await new Promise((r) => setTimeout(r, 1000 * i));
+    res = await fetch(url);
+  }
+  if (!res.ok) throw new Error(`newsId ${newsId}: HTTP ${res.status}`);
   const [news] = /** @type {NewsContent[]} */ (await res.json());
 
   return /** @type {NewsContent} */ (
