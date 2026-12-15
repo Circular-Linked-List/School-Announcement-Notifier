@@ -81,7 +81,7 @@ A manually triggered tool that fetches a target number of announcements (current
 
 ### `tools/model-training`
 
-Training tool for the classification model. Written in Python. Expected to produce the ONNX model that `news-updater` loads.
+Local labeling + training tool for the classification model. A FastAPI backend (Python) stores imported announcements and labels in a local SQLite file (`data.db`) and runs training as a subprocess, streaming its log over a WebSocket. The UI in `frontend/` is React + Vite + shadcn/ui; its API types are generated from FastAPI's OpenAPI (`gen-types`). Start it with `nx run model-training:dev`. Training currently only exports the labeled dataset to `out/dataset.jsonl`; it is expected to produce the ONNX model that `news-updater` loads.
 
 ### `api/`
 
