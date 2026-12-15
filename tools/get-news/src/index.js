@@ -67,8 +67,9 @@ async function main() {
   );
 
   const jsonl = newsItems
-    .map(({ title, content }) =>
+    .map(({ title, content, newsId }) =>
       JSON.stringify({
+        id: newsId,
         title,
         content,
       }),
