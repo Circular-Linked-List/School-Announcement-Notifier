@@ -1,5 +1,6 @@
 import { StrictMode, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import Markdown from 'react-markdown';
 import { Check, Monitor, Moon, Sun } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -251,8 +252,8 @@ function App() {
                   </Button>
                 </div>
               </div>
-              <article className="whitespace-pre-wrap pt-4 leading-relaxed">
-                {current.content}
+              <article className="prose max-w-none pt-4 dark:prose-invert">
+                <Markdown>{current.content}</Markdown>
               </article>
             </>
           ) : (
