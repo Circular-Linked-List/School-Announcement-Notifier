@@ -11,7 +11,7 @@ const WIDGET_UID = 'WID_0_2_fd93fba862434a040c0079031707ec287338e163';
 const NEWS_COUNT = 100;
 const CONCURRENCY = 50;
 const __DIRNAME = import.meta.dirname;
-const DIST_PATH = path.join(__DIRNAME, 'dist');
+const DIST_PATH = path.join(__DIRNAME, '..', 'dist');
 
 const limit = pLimit(CONCURRENCY);
 
