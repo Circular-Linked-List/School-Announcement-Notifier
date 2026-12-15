@@ -89,13 +89,13 @@ The shared contract: `openapi.yaml` and the label definitions in `labels.json`.
 
 ### `scripts/`
 
-`gen-labels.mjs` writes the label list from `api/lables.json` into `api/openapi.yaml`.
+`gen-labels.mjs` writes the label list from `api/labels.json` into `api/openapi.yaml`.
 
 ## Cross-Cutting Concerns
 
 ### Labels
 
-- `api/lables.json` is the single source of truth. Edit it, then run `pnpm script:gen-labels`. Do not edit the enum in `openapi.yaml` by hand.
+- `api/labels.json` is the single source of truth. Edit it, then run `pnpm script:gen-labels`. Do not edit the enum in `openapi.yaml` by hand.
 - A label is a full path from root to leaf, such as `competition.language.english`. Partial paths are not valid labels.
 
 ### Types

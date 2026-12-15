@@ -1,12 +1,12 @@
 /**
- * This is the script to generate labels (e.g., a.b.c.d) from {@link api/lables.json} to {@link api/openapi.yaml}
+ * This is the script to generate labels (e.g., a.b.c.d) from {@link api/labels.json} to {@link api/openapi.yaml}
  * @example
  * labels.json
  *
  * ```json
  * {
  *   "competition": {
- *     "language": ["english", "mandarin", "writring"]
+ *     "language": ["english", "mandarin", "writing"]
  *   }
  * }
  * ```
@@ -14,7 +14,7 @@
  * openapi.yaml
  *
  * ```
- * enum: ["competition.language.english","competition.language.mandarin","competition.language.writring"]
+ * enum: ["competition.language.english","competition.language.mandarin","competition.language.writing"]
  * ```
  */
 
@@ -42,7 +42,8 @@ function main() {
   const spec = path.join(API_FOLDDER, 'openapi.yaml');
   const src = readFileSync(spec, 'utf-8');
 
-  const re = /^(\s*enum: ).*# @labels$/m;
+  // [^\]]* spans lines: prettier wraps the enum array.
+  const re = /^(\s*enum: )\[[^\]]*\] # @labels$/m;
   if (!re.test(src))
     throw new Error('openapi.yaml: missing "enum: ... # @labels" line');
 

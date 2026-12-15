@@ -36,10 +36,10 @@ e.g.
 ```jsonc
 // competition.language.english
 // competition.language.mandarin
-// competition.language.writring
+// competition.language.writing
 {
   "competition": {
-    "language": ["english", "mandarin", "writring"],
+    "language": ["english", "mandarin", "writing"],
   },
 }
 ```
