@@ -20,7 +20,7 @@
 
 import path from 'node:path';
 import { readFileSync, writeFileSync } from 'node:fs';
-import NestedLabels from '../api/lables.json' with { type: 'json' };
+import NestedLabels from '../api/labels.json' with { type: 'json' };
 
 /**
  * Flat a nested JSON object to a.b.c.d
