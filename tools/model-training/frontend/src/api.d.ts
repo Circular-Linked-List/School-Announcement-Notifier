@@ -72,6 +72,40 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/news/{news_id}/skip': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Skip News */
+    post: operations['skip_news_api_news__news_id__skip_post'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/stats': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get Stats */
+    get: operations['get_stats_api_stats_get'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/labels': {
     parameters: {
       query?: never;
@@ -129,10 +163,12 @@ export interface components {
       title: string;
       /** Labeled */
       labeled: boolean;
-      /** Content */
-      content: string;
+      /** Skipped */
+      skipped: boolean;
       /** Labels */
       labels: string[];
+      /** Content */
+      content: string;
     };
     /** NewsSummary */
     NewsSummary: {
@@ -142,6 +178,23 @@ export interface components {
       title: string;
       /** Labeled */
       labeled: boolean;
+      /** Skipped */
+      skipped: boolean;
+      /** Labels */
+      labels: string[];
+    };
+    /** Stats */
+    Stats: {
+      /** Total */
+      total: number;
+      /** Labeled */
+      labeled: number;
+      /** Skipped */
+      skipped: number;
+      /** Per Label */
+      per_label: {
+        [key: string]: number;
+      };
     };
     /** TrainStatus */
     TrainStatus: {
@@ -193,7 +246,9 @@ export interface operations {
   list_news_api_news_get: {
     parameters: {
       query?: {
-        unlabeled?: boolean;
+        status?: 'all' | 'unlabeled' | 'labeled' | 'skipped';
+        q?: string;
+        label?: string;
       };
       header?: never;
       path?: never;
@@ -283,6 +338,57 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['HTTPValidationError'];
+        };
+      };
+    };
+  };
+  skip_news_api_news__news_id__skip_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        news_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['News'];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HTTPValidationError'];
+        };
+      };
+    };
+  };
+  get_stats_api_stats_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Stats'];
         };
       };
     };

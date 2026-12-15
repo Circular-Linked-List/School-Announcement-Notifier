@@ -32,13 +32,29 @@ def test_store() -> None:
         jsonl.write_text("".join(json.dumps(r) + "\n" for r in rows), "utf-8")
         assert store.import_jsonl(db, jsonl) == 2
 
-        assert [r["id"] for r in store.list_news(db)] == ["10", "2"]
-        assert store.list_news(db, unlabeled=True) == []
+        ids = lambda **kw: [r["id"] for r in store.list_news(db, **kw)]
+        assert ids() == ["10", "2"]
+        assert ids(status="unlabeled") == []
+        assert ids(q="t2-ed") == ["2"] and ids(label=labels[0]) == ["2"]
+        assert store.list_news(db)[1]["labels"] == [labels[0]]
         news = store.get_news(db, "2")
         assert news and news["title"] == "t2-edited" and news["labels"] == [labels[0]]
 
         ds = {d["id"]: d["labels"] for d in store.labeled_dataset(db)}
         assert ds == {"2": [labels[0]], "10": []}
+
+        # Skip keeps the labels but takes the item out of the dataset and stats.
+        store.skip(db, "2")
+        assert ids(status="skipped") == ["2"] and ids(status="labeled") == ["10"]
+        assert store.get_news(db, "2")["labels"] == [labels[0]]
+        assert [d["id"] for d in store.labeled_dataset(db)] == ["10"]
+        st = store.stats(db)
+        assert (st["total"], st["labeled"], st["skipped"]) == (2, 1, 1)
+        assert st["per_label"][labels[0]] == 0
+        store.set_labels(db, "2", [labels[0]])  # labeling again un-skips
+        assert (
+            ids(status="skipped") == [] and store.stats(db)["per_label"][labels[0]] == 1
+        )
 
         jsonl.write_text('{"title": "no id", "content": "x"}\n', "utf-8")
         try:

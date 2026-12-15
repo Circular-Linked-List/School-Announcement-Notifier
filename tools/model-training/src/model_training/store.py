@@ -10,12 +10,14 @@ NEWS_JSONL = REPO_ROOT / "tools" / "get-news" / "dist" / "news.jsonl"
 LABELS_JSON = REPO_ROOT / "api" / "labels.json"
 
 # labeled_at NULL = not reviewed yet; reviewed with zero labels is a valid answer.
+# skipped_at = reviewed but left out of training. At most one of the two is set.
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS news (
     id TEXT PRIMARY KEY,
     title TEXT NOT NULL,
     content TEXT NOT NULL,
-    labeled_at TEXT
+    labeled_at TEXT,
+    skipped_at TEXT
 );
 CREATE TABLE IF NOT EXISTS labels (
     news_id TEXT NOT NULL REFERENCES news(id) ON DELETE CASCADE,
@@ -30,6 +32,9 @@ def connect(path: Path | str = DB_PATH) -> sqlite3.Connection:
     db.row_factory = sqlite3.Row
     db.execute("PRAGMA foreign_keys = ON")
     db.executescript(SCHEMA)
+    # ponytail: one hand-written migration; switch to user_version steps if more pile up.
+    if "skipped_at" not in {r["name"] for r in db.execute("PRAGMA table_info(news)")}:
+        db.execute("ALTER TABLE news ADD COLUMN skipped_at TEXT")
     return db
 
 
@@ -63,27 +68,60 @@ def import_jsonl(db: sqlite3.Connection, path: Path = NEWS_JSONL) -> int:
     return len(rows)
 
 
-def list_news(db: sqlite3.Connection, unlabeled: bool = False) -> list[sqlite3.Row]:
-    where = " WHERE labeled_at IS NULL" if unlabeled else ""
-    return db.execute(
-        f"SELECT id, title, labeled_at IS NOT NULL AS labeled FROM news{where}"
-        " ORDER BY CAST(id AS INTEGER) DESC"
+STATUS_WHERE = {
+    "all": "1",
+    "unlabeled": "labeled_at IS NULL AND skipped_at IS NULL",
+    "labeled": "labeled_at IS NOT NULL",
+    "skipped": "skipped_at IS NOT NULL",
+}
+
+
+def _labels_of(db: sqlite3.Connection, news_id: str) -> list[str]:
+    rows = db.execute(
+        "SELECT label FROM labels WHERE news_id = ? ORDER BY label", (news_id,)
     ).fetchall()
+    return [r["label"] for r in rows]
+
+
+def list_news(
+    db: sqlite3.Connection,
+    status: str = "all",
+    q: str = "",
+    label: str = "",
+) -> list[dict]:
+    """status is a STATUS_WHERE key; q matches the title; label keeps news that have it."""
+    where, args = [STATUS_WHERE[status]], []
+    if q:
+        where.append("instr(title, ?) > 0")
+        args.append(q)
+    if label:
+        where.append("id IN (SELECT news_id FROM labels WHERE label = ?)")
+        args.append(label)
+    rows = db.execute(
+        "SELECT n.id, n.title, n.labeled_at IS NOT NULL AS labeled,"
+        " n.skipped_at IS NOT NULL AS skipped,"
+        " (SELECT group_concat(label, char(10)) FROM labels WHERE news_id = n.id) AS labels"
+        f" FROM news n WHERE {' AND '.join(where)}"
+        " ORDER BY CAST(n.id AS INTEGER) DESC",
+        args,
+    ).fetchall()
+    return [
+        {**dict(r), "labels": sorted(r["labels"].split("\n")) if r["labels"] else []}
+        for r in rows
+    ]
 
 
 def get_news(db: sqlite3.Connection, news_id: str) -> dict | None:
     row = db.execute("SELECT * FROM news WHERE id = ?", (news_id,)).fetchone()
     if row is None:
         return None
-    labels = db.execute(
-        "SELECT label FROM labels WHERE news_id = ? ORDER BY label", (news_id,)
-    ).fetchall()
     return {
         "id": row["id"],
         "title": row["title"],
         "content": row["content"],
         "labeled": row["labeled_at"] is not None,
-        "labels": [r["label"] for r in labels],
+        "skipped": row["skipped_at"] is not None,
+        "labels": _labels_of(db, news_id),
     }
 
 
@@ -95,8 +133,36 @@ def set_labels(db: sqlite3.Connection, news_id: str, labels: list[str]) -> None:
             [(news_id, label) for label in set(labels)],
         )
         db.execute(
-            "UPDATE news SET labeled_at = datetime('now') WHERE id = ?", (news_id,)
+            "UPDATE news SET labeled_at = datetime('now'), skipped_at = NULL WHERE id = ?",
+            (news_id,),
         )
+
+
+def skip(db: sqlite3.Connection, news_id: str) -> None:
+    """Keeps any labels so an accidental skip loses nothing; they just leave the dataset."""
+    with db:
+        db.execute(
+            "UPDATE news SET skipped_at = datetime('now'), labeled_at = NULL WHERE id = ?",
+            (news_id,),
+        )
+
+
+def stats(db: sqlite3.Connection) -> dict:
+    total, labeled, skipped = db.execute(
+        "SELECT count(*), count(labeled_at), count(skipped_at) FROM news"
+    ).fetchone()
+    per_label = dict.fromkeys(all_labels(), 0)
+    for r in db.execute(
+        "SELECT l.label, count(*) AS n FROM labels l JOIN news n ON n.id = l.news_id"
+        " WHERE n.labeled_at IS NOT NULL GROUP BY l.label"
+    ):
+        per_label[r["label"]] = r["n"]  # labels dropped from labels.json still show up
+    return {
+        "total": total,
+        "labeled": labeled,
+        "skipped": skipped,
+        "per_label": per_label,
+    }
 
 
 def labeled_dataset(db: sqlite3.Connection) -> list[dict]:

@@ -1,5 +1,6 @@
 import asyncio
 import sys
+from typing import Literal
 
 from fastapi import FastAPI, HTTPException, WebSocket
 from fastapi.staticfiles import StaticFiles
@@ -16,11 +17,19 @@ class NewsSummary(BaseModel):
     id: str
     title: str
     labeled: bool
+    skipped: bool
+    labels: list[str]
 
 
 class News(NewsSummary):
     content: str
-    labels: list[str]
+
+
+class Stats(BaseModel):
+    total: int
+    labeled: int
+    skipped: int
+    per_label: dict[str, int]
 
 
 class Imported(BaseModel):
@@ -42,8 +51,12 @@ async def import_news() -> Imported:
 
 
 @app.get("/api/news")
-async def list_news(unlabeled: bool = False) -> list[NewsSummary]:
-    return [NewsSummary(**dict(r)) for r in store.list_news(db, unlabeled)]
+async def list_news(
+    status: Literal["all", "unlabeled", "labeled", "skipped"] = "all",
+    q: str = "",
+    label: str = "",
+) -> list[NewsSummary]:
+    return [NewsSummary(**r) for r in store.list_news(db, status, q, label)]
 
 
 @app.get("/api/news/{news_id}")
@@ -64,6 +77,19 @@ async def put_labels(news_id: str, labels: list[str]) -> News:
         raise HTTPException(404, "news not found")
     store.set_labels(db, news_id, labels)
     return News(**store.get_news(db, news_id))
+
+
+@app.post("/api/news/{news_id}/skip")
+async def skip_news(news_id: str) -> News:
+    if store.get_news(db, news_id) is None:
+        raise HTTPException(404, "news not found")
+    store.skip(db, news_id)
+    return News(**store.get_news(db, news_id))
+
+
+@app.get("/api/stats")
+async def get_stats() -> Stats:
+    return Stats(**store.stats(db))
 
 
 @app.get("/api/labels")
