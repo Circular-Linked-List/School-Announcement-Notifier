@@ -25,7 +25,7 @@ const clean = (/** @type {string} */ md) =>
     .replace(/\*\*/g, '')
     .trim();
 
-/** @returns {Promise<{ id: string, pinned: boolean }[]>} */
+/** @returns {Promise<{ id: string }[]>} */
 async function getNewsList() {
   const body = new URLSearchParams({
     field: 'time',
@@ -43,9 +43,7 @@ async function getNewsList() {
   });
   const data = /** @type {NewsIndex[]} */ (await res.json());
 
-  return data
-    .filter((e) => e.newsId)
-    .map((e) => ({ id: e.newsId, pinned: !!e.top }));
+  return data.filter((e) => e.newsId).map((e) => ({ id: e.newsId }));
 }
 
 /** @param {string} newsId*/
@@ -63,45 +61,25 @@ async function getNewsContent(newsId) {
   );
 }
 
-/**
- * @param {Awaited<ReturnType<typeof getNewsContent>>} news
- * @param {boolean} pinned
- */
-function formatNews(news, pinned) {
-  return `## ${news.newsId}-${news.title}${pinned ? '-PINNED' : ''}
-
-- title: ${news.title}
-- time: ${news.time}
-- author: ${news.issuer}
-- office: ${news.unit}
-- tags: ${news.tags}
-- id: ${news.newsId}
-
-### Content
-
-${news.content}
-`;
-}
-
 async function main() {
   const newsList = await getNewsList();
   const newsItems = await Promise.all(
     newsList.map((e) => limit(() => getNewsContent(e.id))),
   );
 
-  const json = newsItems.map(({ title, content }) => ({
-    title,
-    content,
-    hash: createHash('sha256').update(`${title}\n\n${content}`).digest('hex'),
-  }));
+  const jsonl = newsItems
+    .map(({ title, content }) =>
+      JSON.stringify({
+        title,
+        content,
+        hash: createHash('sha256')
+          .update(`${title}\n\n${content}`)
+          .digest('hex'),
+      }),
+    )
+    .join('\n');
 
-  const markdown = newsItems
-    .map((news, i) => formatNews(news, newsList[i].pinned))
-    .join('\n---\n\n')
-    .trim();
-
-  await wf(path.join(DIST_PATH, 'news.json'), JSON.stringify(json) + '\n');
-  await wf(path.join(DIST_PATH, 'news.md'), markdown + '\n');
+  await wf(path.join(DIST_PATH, 'news.jsonl'), jsonl + '\n');
 }
 
 main();
