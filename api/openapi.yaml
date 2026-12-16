@@ -8,8 +8,4 @@ components:
     Labels:
       type: string
       # prettier-ignore
-      enum: [
-          'competition.language.english',
-          'competition.language.mandarin',
-          'competition.language.writing',
-        ] # @labels
+      enum: ["competition.science","competition.programming","competition.language","competition.arts","competition.sports","competition.other","event.camp","event.talk","event.other","admission.university","admission.school","funding.scholarship","funding.benefit","school.exam","school.course","school.life","school.closure","audience.junior","audience.senior"] # @labels

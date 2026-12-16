@@ -1,5 +1,15 @@
 {
-  "competition": {
-    "language": ["english", "mandarin", "writing"]
-  }
+  "competition": [
+    "science",
+    "programming",
+    "language",
+    "arts",
+    "sports",
+    "other"
+  ],
+  "event": ["camp", "talk", "other"],
+  "admission": ["university", "school"],
+  "funding": ["scholarship", "benefit"],
+  "school": ["exam", "course", "life", "closure"],
+  "audience": ["junior", "senior"]
 }

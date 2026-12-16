@@ -96,7 +96,7 @@ The shared contract: `openapi.yaml` and the label definitions in `labels.json`.
 ### Labels
 
 - `api/labels.json` is the single source of truth. Edit it, then run `pnpm script:gen-labels`. Do not edit the enum in `openapi.yaml` by hand.
-- A label is a full path from root to leaf, such as `competition.language.english`. Partial paths are not valid labels.
+- A label is a full path from root to leaf, such as `competition.language`. Partial paths such as `competition` are not valid labels.
 
 ### Types
 
