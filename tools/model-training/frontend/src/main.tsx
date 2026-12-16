@@ -53,6 +53,8 @@ type NewsSummary = components['schemas']['NewsSummary'];
 type Stats = components['schemas']['Stats'];
 type Status = 'unlabeled' | 'labeled' | 'skipped' | 'all';
 const STATUSES: Status[] = ['unlabeled', 'labeled', 'skipped', 'all'];
+const SPLITS = ['pool', 'val', 'test'];
+const SOURCES = ['news', ...SPLITS];
 const ALT = navigator.userAgent.includes('Mac') ? '⌥' : 'Alt';
 const leaf = (label: string) => label.slice(label.lastIndexOf('.') + 1);
 
@@ -79,6 +81,8 @@ function App() {
   const [status, setStatus] = useState<Status>('unlabeled');
   const [query, setQuery] = useState('');
   const [labelFilter, setLabelFilter] = useState('');
+  const [splitFilter, setSplitFilter] = useState('');
+  const [source, setSource] = useState('news');
   const [stats, setStats] = useState<Stats | null>(null);
   const [current, setCurrent] = useState<News | null>(null);
   const [checked, setChecked] = useState<Set<string>>(new Set());
@@ -91,7 +95,7 @@ function App() {
   const fail = (e: Error) => setMessage(`Error: ${e.message}`);
   const fetchList = () =>
     api<NewsSummary[]>(
-      `/news?${new URLSearchParams({ status, q: query, label: labelFilter })}`,
+      `/news?${new URLSearchParams({ status, q: query, label: labelFilter, split: splitFilter })}`,
     );
   const refreshStats = () => api<Stats>('/stats').then(setStats);
 
@@ -115,7 +119,7 @@ function App() {
     return () => {
       stale = true;
     };
-  }, [status, query, labelFilter]);
+  }, [status, query, labelFilter, splitFilter]);
 
   const open = async (id: string) => {
     const news = await api<News>(`/news/${id}`);
@@ -165,12 +169,13 @@ function App() {
   };
 
   const importNews = async () => {
-    const { imported } = await api<{ imported: number }>('/import', {
-      method: 'POST',
-    });
+    const { imported } = await api<{ imported: number }>(
+      `/import?source=${source}`,
+      { method: 'POST' },
+    );
     const [fresh] = await Promise.all([fetchList(), refreshStats()]);
     setList(fresh);
-    setMessage(`Imported ${imported} announcements`);
+    setMessage(`Imported ${imported} announcements from ${source}.jsonl`);
   };
 
   const watchTraining = () => {
@@ -237,8 +242,20 @@ function App() {
     <div className="flex h-dvh flex-col">
       <header className="flex items-center gap-2 border-b px-4 py-2">
         <h1 className="mr-4 font-semibold">model-training</h1>
+        <select
+          aria-label="File to import"
+          value={source}
+          onChange={(e) => setSource(e.target.value)}
+          className="h-8 rounded-md border bg-background px-1 text-sm"
+        >
+          {SOURCES.map((s) => (
+            <option key={s} value={s}>
+              {s}.jsonl
+            </option>
+          ))}
+        </select>
         <Button variant="outline" onClick={() => importNews().catch(fail)}>
-          Import news.jsonl
+          Import
         </Button>
         <Button onClick={() => startTraining().catch(fail)} disabled={training}>
           {training ? 'Training…' : 'Train'}
@@ -299,6 +316,19 @@ function App() {
               onChange={(e) => setQuery(e.target.value)}
               className="h-8 w-full rounded-md border bg-transparent px-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
             />
+            <select
+              aria-label="Filter by split"
+              value={splitFilter}
+              onChange={(e) => setSplitFilter(e.target.value)}
+              className="h-8 w-full rounded-md border bg-background px-1 text-sm"
+            >
+              <option value="">Any split</option>
+              {SPLITS.map((s) => (
+                <option key={s} value={s}>
+                  {s}
+                </option>
+              ))}
+            </select>
             <select
               aria-label="Filter by label"
               value={labelFilter}

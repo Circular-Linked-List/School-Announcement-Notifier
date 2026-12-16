@@ -225,7 +225,9 @@ export type $defs = Record<string, never>;
 export interface operations {
   import_news_api_import_post: {
     parameters: {
-      query?: never;
+      query?: {
+        source?: 'news' | ('pool' | 'val' | 'test');
+      };
       header?: never;
       path?: never;
       cookie?: never;
@@ -241,6 +243,15 @@ export interface operations {
           'application/json': components['schemas']['Imported'];
         };
       };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HTTPValidationError'];
+        };
+      };
     };
   };
   list_news_api_news_get: {
@@ -249,6 +260,7 @@ export interface operations {
         status?: 'all' | 'unlabeled' | 'labeled' | 'skipped';
         q?: string;
         label?: string;
+        split?: '' | ('pool' | 'val' | 'test');
       };
       header?: never;
       path?: never;

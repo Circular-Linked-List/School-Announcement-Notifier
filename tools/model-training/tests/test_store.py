@@ -56,6 +56,13 @@ def test_store() -> None:
             ids(status="skipped") == [] and store.stats(db)["per_label"][labels[0]] == 1
         )
 
+        # A split import tags rows; a later plain import keeps the tag.
+        jsonl.write_text(json.dumps(rows[0]) + "\n", "utf-8")
+        store.import_jsonl(db, jsonl, "test")
+        store.import_jsonl(db, jsonl)
+        assert ids(split="test") == ["2"] and ids(split="val") == []
+        assert {d["id"]: d["split"] for d in store.labeled_dataset(db)}["2"] == "test"
+
         jsonl.write_text('{"title": "no id", "content": "x"}\n', "utf-8")
         try:
             store.import_jsonl(db, jsonl)

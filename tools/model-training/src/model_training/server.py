@@ -9,6 +9,7 @@ from pydantic import BaseModel
 from . import store
 
 app = FastAPI(title="model-training")
+Split = Literal["pool", "val", "test"]
 # Handlers are async def, so every query runs on the event loop thread.
 db = store.connect()
 
@@ -41,13 +42,15 @@ class TrainStatus(BaseModel):
 
 
 @app.post("/api/import")
-async def import_news() -> Imported:
+async def import_news(source: Literal["news"] | Split = "news") -> Imported:
+    path = store.DATA_DIR / f"{source}.jsonl"
+    split = None if source == "news" else source
     try:
-        return Imported(imported=store.import_jsonl(db))
+        return Imported(imported=store.import_jsonl(db, path, split))
     except FileNotFoundError:
-        raise HTTPException(400, "news.jsonl not found, run: pnpm tool:get-news")
+        raise HTTPException(400, f"{path.name} not found in tools/get-news/dist")
     except (ValueError, KeyError) as e:
-        raise HTTPException(400, f"bad news.jsonl: {e}")
+        raise HTTPException(400, f"bad {path.name}: {e}")
 
 
 @app.get("/api/news")
@@ -55,8 +58,9 @@ async def list_news(
     status: Literal["all", "unlabeled", "labeled", "skipped"] = "all",
     q: str = "",
     label: str = "",
+    split: Literal[""] | Split = "",
 ) -> list[NewsSummary]:
-    return [NewsSummary(**r) for r in store.list_news(db, status, q, label)]
+    return [NewsSummary(**r) for r in store.list_news(db, status, q, label, split)]
 
 
 @app.get("/api/news/{news_id}")

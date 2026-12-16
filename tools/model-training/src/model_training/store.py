@@ -6,7 +6,7 @@ PROJECT_DIR = Path(__file__).resolve().parents[2]
 REPO_ROOT = PROJECT_DIR.parents[1]
 DB_PATH = PROJECT_DIR / "data.db"
 OUT_DIR = PROJECT_DIR / "out"
-NEWS_JSONL = REPO_ROOT / "tools" / "get-news" / "dist" / "news.jsonl"
+DATA_DIR = REPO_ROOT / "tools" / "get-news" / "dist"
 LABELS_JSON = REPO_ROOT / "api" / "labels.json"
 
 # labeled_at NULL = not reviewed yet; reviewed with zero labels is a valid answer.
@@ -17,7 +17,8 @@ CREATE TABLE IF NOT EXISTS news (
     title TEXT NOT NULL,
     content TEXT NOT NULL,
     labeled_at TEXT,
-    skipped_at TEXT
+    skipped_at TEXT,
+    split TEXT
 );
 CREATE TABLE IF NOT EXISTS labels (
     news_id TEXT NOT NULL REFERENCES news(id) ON DELETE CASCADE,
@@ -32,9 +33,11 @@ def connect(path: Path | str = DB_PATH) -> sqlite3.Connection:
     db.row_factory = sqlite3.Row
     db.execute("PRAGMA foreign_keys = ON")
     db.executescript(SCHEMA)
-    # ponytail: one hand-written migration; switch to user_version steps if more pile up.
-    if "skipped_at" not in {r["name"] for r in db.execute("PRAGMA table_info(news)")}:
-        db.execute("ALTER TABLE news ADD COLUMN skipped_at TEXT")
+    # ponytail: add-column migrations only; switch to user_version steps if more is needed.
+    columns = {r["name"] for r in db.execute("PRAGMA table_info(news)")}
+    for column in ("skipped_at", "split"):
+        if column not in columns:
+            db.execute(f"ALTER TABLE news ADD COLUMN {column} TEXT")
     return db
 
 
@@ -49,8 +52,11 @@ def all_labels(path: Path = LABELS_JSON) -> list[str]:
     return flatten(json.loads(path.read_text("utf-8")))
 
 
-def import_jsonl(db: sqlite3.Connection, path: Path = NEWS_JSONL) -> int:
-    """Upsert by newsId. Text is stored as-is: get-news already normalized it."""
+def import_jsonl(db: sqlite3.Connection, path: Path, split: str | None = None) -> int:
+    """Upsert by newsId. Text is stored as-is: get-news already normalized it.
+
+    split=None (news.jsonl) leaves an already assigned split alone.
+    """
     rows = []
     for n, line in enumerate(path.read_text("utf-8").splitlines(), 1):
         if not line.strip():
@@ -58,11 +64,12 @@ def import_jsonl(db: sqlite3.Connection, path: Path = NEWS_JSONL) -> int:
         row = json.loads(line)
         if not row.get("id"):
             raise ValueError(f"{path.name}:{n}: missing id, re-run get-news")
-        rows.append((row["id"], row["title"], row["content"]))
+        rows.append((row["id"], row["title"], row["content"], split))
     with db:
         db.executemany(
-            "INSERT INTO news (id, title, content) VALUES (?, ?, ?)"
-            " ON CONFLICT(id) DO UPDATE SET title = excluded.title, content = excluded.content",
+            "INSERT INTO news (id, title, content, split) VALUES (?, ?, ?, ?)"
+            " ON CONFLICT(id) DO UPDATE SET title = excluded.title, content = excluded.content,"
+            " split = coalesce(excluded.split, split)",
             rows,
         )
     return len(rows)
@@ -88,6 +95,7 @@ def list_news(
     status: str = "all",
     q: str = "",
     label: str = "",
+    split: str = "",
 ) -> list[dict]:
     """status is a STATUS_WHERE key; q matches the title; label keeps news that have it."""
     where, args = [STATUS_WHERE[status]], []
@@ -97,6 +105,9 @@ def list_news(
     if label:
         where.append("id IN (SELECT news_id FROM labels WHERE label = ?)")
         args.append(label)
+    if split:
+        where.append("split = ?")
+        args.append(split)
     rows = db.execute(
         "SELECT n.id, n.title, n.labeled_at IS NOT NULL AS labeled,"
         " n.skipped_at IS NOT NULL AS skipped,"
@@ -167,7 +178,7 @@ def stats(db: sqlite3.Connection) -> dict:
 
 def labeled_dataset(db: sqlite3.Connection) -> list[dict]:
     rows = db.execute(
-        "SELECT n.id, n.title, n.content, group_concat(l.label, char(10)) AS labels"
+        "SELECT n.id, n.title, n.content, n.split, group_concat(l.label, char(10)) AS labels"
         " FROM news n LEFT JOIN labels l ON l.news_id = n.id"
         " WHERE n.labeled_at IS NOT NULL GROUP BY n.id ORDER BY n.id"
     ).fetchall()
@@ -176,6 +187,7 @@ def labeled_dataset(db: sqlite3.Connection) -> list[dict]:
             "id": r["id"],
             "title": r["title"],
             "content": r["content"],
+            "split": r["split"],
             "labels": r["labels"].split("\n") if r["labels"] else [],
         }
         for r in rows
