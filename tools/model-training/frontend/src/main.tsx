@@ -58,6 +58,8 @@ const SOURCES = ['news', ...SPLITS];
 const EXPORTS = ['labeled', 'unlabeled', 'all'];
 const ALT = navigator.userAgent.includes('Mac') ? '⌥' : 'Alt';
 const leaf = (label: string) => label.slice(label.lastIndexOf('.') + 1);
+// Key i toggles label i, in labels.json order. Labels past the last key are mouse-only.
+const HOTKEYS = '1234567890qwertyuiop';
 
 async function api<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`/api${path}`, init);
@@ -194,7 +196,7 @@ function App() {
     watchTraining();
   };
 
-  // 1-9 toggle labels, Enter saves, Alt+Enter skips, ←/→ move without saving.
+  // HOTKEYS toggle labels, Enter saves, Alt+Enter skips, ←/→ move without saving.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target;
@@ -212,8 +214,8 @@ function App() {
         return;
       }
       if (e.altKey) return;
-      const n = Number(e.key);
-      if (n >= 1 && n <= labels.length) toggle(labels[n - 1]);
+      const n = e.key.length === 1 ? HOTKEYS.indexOf(e.key) : -1;
+      if (n >= 0 && n < labels.length) toggle(labels[n]);
       else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
         e.preventDefault();
         step(e.key === 'ArrowLeft' ? -1 : 1);
@@ -460,8 +462,8 @@ function App() {
                             />
                             <Label htmlFor={l}>
                               {leaf(l)}
-                              {labels.indexOf(l) < 9 && (
-                                <Kbd>{labels.indexOf(l) + 1}</Kbd>
+                              {HOTKEYS[labels.indexOf(l)] && (
+                                <Kbd>{HOTKEYS[labels.indexOf(l)]}</Kbd>
                               )}
                             </Label>
                           </div>
