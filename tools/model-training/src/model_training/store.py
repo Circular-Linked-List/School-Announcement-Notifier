@@ -176,19 +176,25 @@ def stats(db: sqlite3.Connection) -> dict:
     }
 
 
-def labeled_dataset(db: sqlite3.Connection) -> list[dict]:
+def dataset(db: sqlite3.Connection, status: str = "labeled") -> list[dict]:
+    """status is a STATUS_WHERE key. The flags tell "no label applies" from "not reviewed"."""
     rows = db.execute(
-        "SELECT n.id, n.title, n.content, n.split, group_concat(l.label, char(10)) AS labels"
+        "SELECT n.id, n.title, n.content, n.split,"
+        " n.labeled_at IS NOT NULL AS labeled, n.skipped_at IS NOT NULL AS skipped,"
+        " group_concat(l.label, char(10)) AS labels"
         " FROM news n LEFT JOIN labels l ON l.news_id = n.id"
-        " WHERE n.labeled_at IS NOT NULL GROUP BY n.id ORDER BY n.id"
+        f" WHERE {STATUS_WHERE[status]} GROUP BY n.id ORDER BY n.id"
     ).fetchall()
     return [
         {
-            "id": r["id"],
-            "title": r["title"],
-            "content": r["content"],
-            "split": r["split"],
-            "labels": r["labels"].split("\n") if r["labels"] else [],
+            **dict(r),
+            "labeled": bool(r["labeled"]),
+            "skipped": bool(r["skipped"]),
+            "labels": sorted(r["labels"].split("\n")) if r["labels"] else [],
         }
         for r in rows
     ]
+
+
+def to_jsonl(rows: list[dict]) -> str:
+    return "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows)

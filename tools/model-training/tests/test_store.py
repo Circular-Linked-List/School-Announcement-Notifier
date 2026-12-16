@@ -40,14 +40,14 @@ def test_store() -> None:
         news = store.get_news(db, "2")
         assert news and news["title"] == "t2-edited" and news["labels"] == [labels[0]]
 
-        ds = {d["id"]: d["labels"] for d in store.labeled_dataset(db)}
+        ds = {d["id"]: d["labels"] for d in store.dataset(db)}
         assert ds == {"2": [labels[0]], "10": []}
 
         # Skip keeps the labels but takes the item out of the dataset and stats.
         store.skip(db, "2")
         assert ids(status="skipped") == ["2"] and ids(status="labeled") == ["10"]
         assert store.get_news(db, "2")["labels"] == [labels[0]]
-        assert [d["id"] for d in store.labeled_dataset(db)] == ["10"]
+        assert [d["id"] for d in store.dataset(db)] == ["10"]
         st = store.stats(db)
         assert (st["total"], st["labeled"], st["skipped"]) == (2, 1, 1)
         assert st["per_label"][labels[0]] == 0
@@ -61,7 +61,15 @@ def test_store() -> None:
         store.import_jsonl(db, jsonl, "test")
         store.import_jsonl(db, jsonl)
         assert ids(split="test") == ["2"] and ids(split="val") == []
-        assert {d["id"]: d["split"] for d in store.labeled_dataset(db)}["2"] == "test"
+        assert {d["id"]: d["split"] for d in store.dataset(db)}["2"] == "test"
+
+        # Export by status; "all" keeps the flags that tell the rows apart.
+        store.skip(db, "10")
+        exported = lambda status: [d["id"] for d in store.dataset(db, status)]
+        assert exported("labeled") == ["2"] and exported("unlabeled") == []
+        assert exported("all") == ["10", "2"]
+        first = json.loads(store.to_jsonl(store.dataset(db, "all")).splitlines()[0])
+        assert first["skipped"] is True and first["labeled"] is False
 
         jsonl.write_text('{"title": "no id", "content": "x"}\n', "utf-8")
         try:

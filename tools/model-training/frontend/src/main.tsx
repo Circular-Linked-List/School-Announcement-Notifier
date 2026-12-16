@@ -55,6 +55,7 @@ type Status = 'unlabeled' | 'labeled' | 'skipped' | 'all';
 const STATUSES: Status[] = ['unlabeled', 'labeled', 'skipped', 'all'];
 const SPLITS = ['pool', 'val', 'test'];
 const SOURCES = ['news', ...SPLITS];
+const EXPORTS = ['labeled', 'unlabeled', 'all'];
 const ALT = navigator.userAgent.includes('Mac') ? '⌥' : 'Alt';
 const leaf = (label: string) => label.slice(label.lastIndexOf('.') + 1);
 
@@ -83,6 +84,7 @@ function App() {
   const [labelFilter, setLabelFilter] = useState('');
   const [splitFilter, setSplitFilter] = useState('');
   const [source, setSource] = useState('news');
+  const [exportStatus, setExportStatus] = useState('labeled');
   const [stats, setStats] = useState<Stats | null>(null);
   const [current, setCurrent] = useState<News | null>(null);
   const [checked, setChecked] = useState<Set<string>>(new Set());
@@ -219,7 +221,8 @@ function App() {
       // Radix checkboxes are <button role="checkbox"> and ignore Enter, so only skip real buttons.
       else if (
         e.key === 'Enter' &&
-        !(t instanceof HTMLButtonElement && t.role !== 'checkbox')
+        !(t instanceof HTMLButtonElement && t.role !== 'checkbox') &&
+        !(t instanceof HTMLAnchorElement)
       )
         submit('labels').catch(fail);
     };
@@ -256,6 +259,23 @@ function App() {
         </select>
         <Button variant="outline" onClick={() => importNews().catch(fail)}>
           Import
+        </Button>
+        <select
+          aria-label="Items to export"
+          value={exportStatus}
+          onChange={(e) => setExportStatus(e.target.value)}
+          className="ml-2 h-8 rounded-md border bg-background px-1 text-sm"
+        >
+          {EXPORTS.map((s) => (
+            <option key={s} value={s}>
+              {s}
+            </option>
+          ))}
+        </select>
+        <Button variant="outline" asChild>
+          <a href={`/api/export?status=${exportStatus}`} download>
+            Export
+          </a>
         </Button>
         <Button onClick={() => startTraining().catch(fail)} disabled={training}>
           {training ? 'Training…' : 'Train'}

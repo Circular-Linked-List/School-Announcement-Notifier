@@ -2,7 +2,7 @@ import asyncio
 import sys
 from typing import Literal
 
-from fastapi import FastAPI, HTTPException, WebSocket
+from fastapi import FastAPI, HTTPException, Response, WebSocket
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -51,6 +51,19 @@ async def import_news(source: Literal["news"] | Split = "news") -> Imported:
         raise HTTPException(400, f"{path.name} not found in tools/get-news/dist")
     except (ValueError, KeyError) as e:
         raise HTTPException(400, f"bad {path.name}: {e}")
+
+
+@app.get("/api/export", response_class=Response)
+async def export_news(
+    status: Literal["all", "labeled", "unlabeled"] = "all",
+) -> Response:
+    return Response(
+        store.to_jsonl(store.dataset(db, status)),
+        media_type="application/x-ndjson",
+        headers={
+            "content-disposition": f'attachment; filename="export-{status}.jsonl"'
+        },
+    )
 
 
 @app.get("/api/news")
