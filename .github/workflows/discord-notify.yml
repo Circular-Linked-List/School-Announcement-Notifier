@@ -3,11 +3,11 @@ name: Discord notify
 on:
   push:
   workflow_run:
-    workflows: [CI]        # the `name:` of the CI workflow(s) to watch
+    workflows: [CI] # the `name:` of the CI workflow(s) to watch
     types: [completed]
 
 permissions:
-  actions: read            # to list the failed jobs
+  actions: read # to list the failed jobs
   contents: read
 
 jobs:
