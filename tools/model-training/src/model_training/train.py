@@ -47,6 +47,16 @@ def split_rows(rows: list[dict]) -> dict[str, list[dict]]:
             " tools/get-news/prepare.py and import pool/val/test, or pass"
             " --data data/news-labeled.jsonl"
         )
+    # Training one-hot encodes only known labels: an unknown one would become "no label".
+    known = set(store.all_labels())
+    unknown = Counter(
+        label for part in parts.values() for r in part for label in r["labels"]
+    )
+    for label in known:
+        del unknown[label]
+    if unknown:
+        listed = ", ".join(f"{label} ({n})" for label, n in unknown.most_common())
+        raise SystemExit(f"labels not in api/labels.json: {listed}")
     return parts
 
 
@@ -221,7 +231,8 @@ def train(parts: dict[str, list[dict]], a: argparse.Namespace) -> None:
 
     store.OUT_DIR.mkdir(exist_ok=True)
     onnx_path = store.OUT_DIR / "model.onnx"
-    example = collate(encoded["val"][:2])
+    # Two rows: torch.export fixes a dynamic dim whose example size is 1.
+    example = collate(encoded["val"][:1] * 2)
     axes = {0: torch.export.Dim("batch"), 1: torch.export.Dim("tokens", max=512)}
 
     class Logits(torch.nn.Module):
