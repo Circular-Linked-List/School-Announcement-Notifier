@@ -244,6 +244,7 @@ export interface operations {
     parameters: {
       query?: {
         source?: 'news' | ('pool' | 'val' | 'test');
+        labels?: ('overwrite' | 'skip') | null;
       };
       header?: never;
       path?: never;

@@ -52,12 +52,28 @@ def all_labels(path: Path = LABELS_JSON) -> list[str]:
     return flatten(json.loads(path.read_text("utf-8")))
 
 
-def import_jsonl(db: sqlite3.Connection, path: Path, split: str | None = None) -> int:
+class LabeledRows(Exception):
+    """The file carries labels and the caller has not said what to do with them."""
+
+    def __init__(self, count: int):
+        super().__init__(f"{count} rows carry labels")
+        self.count = count
+
+
+def import_jsonl(
+    db: sqlite3.Connection,
+    path: Path,
+    split: str | None = None,
+    labels: str | None = None,
+) -> int:
     """Upsert by newsId. Text is stored as-is: get-news already normalized it.
 
     split=None (news.jsonl) leaves an already assigned split alone.
+    labels: rows with a non-empty "labels" raise LabeledRows unless labels is
+    "overwrite" (replace stored labels) or "skip" (text only).
     """
     rows = []
+    labeled = {}
     for n, line in enumerate(path.read_text("utf-8").splitlines(), 1):
         if not line.strip():
             continue
@@ -65,6 +81,10 @@ def import_jsonl(db: sqlite3.Connection, path: Path, split: str | None = None) -
         if not row.get("id"):
             raise ValueError(f"{path.name}:{n}: missing id, re-run get-news")
         rows.append((row["id"], row["title"], row["content"], split))
+        if row.get("labels"):
+            labeled[row["id"]] = row["labels"]
+    if labeled and labels is None:
+        raise LabeledRows(len(labeled))
     with db:
         db.executemany(
             "INSERT INTO news (id, title, content, split) VALUES (?, ?, ?, ?)"
@@ -72,6 +92,9 @@ def import_jsonl(db: sqlite3.Connection, path: Path, split: str | None = None) -
             " split = coalesce(excluded.split, split)",
             rows,
         )
+    if labels == "overwrite":
+        for news_id, ls in labeled.items():
+            set_labels(db, news_id, ls)
     return len(rows)
 
 

@@ -61,14 +61,24 @@ const leaf = (label: string) => label.slice(label.lastIndexOf('.') + 1);
 // Key i toggles label i, in labels.json order. Labels past the last key are mouse-only.
 const HOTKEYS = '1234567890qwertyuiop';
 
+class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+  }
+}
+
 async function api<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`/api${path}`, init);
   const body = await res.json();
   if (!res.ok)
-    throw new Error(
+    throw new ApiError(
       typeof body.detail === 'string'
         ? body.detail
         : JSON.stringify(body.detail),
+      res.status,
     );
   return body;
 }
@@ -91,6 +101,10 @@ function App() {
   const [current, setCurrent] = useState<News | null>(null);
   const [checked, setChecked] = useState<Set<string>>(new Set());
   const [message, setMessage] = useState('');
+  const [ask, setAsk] = useState<{
+    text: string;
+    done: (c: 'overwrite' | 'skip' | null) => void;
+  } | null>(null);
   const [theme, cycleTheme] = useTheme();
   const ThemeIcon = THEME_ICON[theme];
   const [log, setLog] = useState<string[]>([]);
@@ -173,10 +187,24 @@ function App() {
   };
 
   const importNews = async () => {
-    const { imported } = await api<{ imported: number }>(
-      `/import?source=${source}`,
-      { method: 'POST' },
-    );
+    const post = (labels = '') =>
+      api<{ imported: number }>(`/import?source=${source}${labels}`, {
+        method: 'POST',
+      });
+    const res = await post().catch((e) => {
+      if (!(e instanceof ApiError && e.status === 409)) throw e;
+      return new Promise<{ imported: number } | null>((resolve) =>
+        setAsk({
+          text: e.message,
+          done: (c) => {
+            setAsk(null);
+            resolve(c ? post(`&labels=${c}`) : null);
+          },
+        }),
+      );
+    });
+    if (!res) return setMessage('Import cancelled');
+    const { imported } = res;
     const [fresh] = await Promise.all([fetchList(), refreshStats()]);
     setList(fresh);
     setMessage(`Imported ${imported} announcements from ${source}.jsonl`);
@@ -245,6 +273,30 @@ function App() {
 
   return (
     <div className="flex h-dvh flex-col">
+      {ask && (
+        <dialog
+          ref={(d) => {
+            if (d && !d.open) d.showModal();
+          }}
+          onCancel={() => ask.done(null)}
+          className="m-auto rounded-md border bg-background p-4 text-foreground backdrop:bg-black/50"
+        >
+          <p className="mb-4 text-sm">
+            {ask.text}. How should they be imported?
+          </p>
+          <div className="flex justify-end gap-2">
+            <Button variant="ghost" onClick={() => ask.done(null)}>
+              Cancel
+            </Button>
+            <Button variant="outline" onClick={() => ask.done('skip')}>
+              Data only
+            </Button>
+            <Button onClick={() => ask.done('overwrite')}>
+              Overwrite labels
+            </Button>
+          </div>
+        </dialog>
+      )}
       <header className="flex items-center gap-2 border-b px-4 py-2">
         <h1 className="mr-4 font-semibold">model-training</h1>
         <select

@@ -42,13 +42,18 @@ class TrainStatus(BaseModel):
 
 
 @app.post("/api/import")
-async def import_news(source: Literal["news"] | Split = "news") -> Imported:
+async def import_news(
+    source: Literal["news"] | Split = "news",
+    labels: Literal["overwrite", "skip"] | None = None,
+) -> Imported:
     path = store.DATA_DIR / f"{source}.jsonl"
     split = None if source == "news" else source
     try:
-        return Imported(imported=store.import_jsonl(db, path, split))
+        return Imported(imported=store.import_jsonl(db, path, split, labels))
     except FileNotFoundError:
         raise HTTPException(400, f"{path.name} not found in tools/get-news/dist")
+    except store.LabeledRows as e:
+        raise HTTPException(409, f"{e.count} announcements in {path.name} carry labels")
     except (ValueError, KeyError) as e:
         raise HTTPException(400, f"bad {path.name}: {e}")
 

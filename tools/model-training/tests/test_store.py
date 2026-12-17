@@ -79,6 +79,24 @@ def test_store() -> None:
             pass
 
 
+def test_import_labeled_rows() -> None:
+    db = store.connect(":memory:")
+    with tempfile.TemporaryDirectory() as tmp:
+        f = Path(tmp) / "x.jsonl"
+        row = {"id": "1", "title": "t", "content": "c", "labels": ["a.b"]}
+        f.write_text(json.dumps(row) + "\n", "utf-8")
+        try:
+            store.import_jsonl(db, f)
+            raise AssertionError("expected LabeledRows")
+        except store.LabeledRows:
+            pass
+        store.import_jsonl(db, f, labels="skip")
+        assert store.get_news(db, "1")["labels"] == []
+        store.import_jsonl(db, f, labels="overwrite")
+        assert store.get_news(db, "1")["labels"] == ["a.b"]
+
+
 if __name__ == "__main__":
     test_store()
+    test_import_labeled_rows()
     print("ok")
