@@ -11,5 +11,6 @@
   "admission": ["university", "school"],
   "funding": ["scholarship", "benefit"],
   "school": ["exam", "course", "life", "closure"],
-  "audience": ["junior", "senior"]
+  "audience": ["junior", "senior"],
+  "news": ["junior", "senior", "general"]
 }

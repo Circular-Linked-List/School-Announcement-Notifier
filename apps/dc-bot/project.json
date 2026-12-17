@@ -1,0 +1,15 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "dc-bot",
+  "projectType": "application",
+  "targets": {
+    "lint": {
+      "command": "test -z \"$(gofmt -l .)\" && if [ -n \"$(go list ./... 2>/dev/null)\" ]; then go vet ./...; fi",
+      "options": { "cwd": "{projectRoot}" }
+    },
+    "test": {
+      "command": "if [ -n \"$(go list ./... 2>/dev/null)\" ]; then go test ./...; fi",
+      "options": { "cwd": "{projectRoot}" }
+    }
+  }
+}

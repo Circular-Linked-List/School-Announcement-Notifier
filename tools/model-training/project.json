@@ -16,13 +16,22 @@
     },
     "test": {
       "command": "uv run python tests/test_store.py",
-      "options": { "cwd": "{projectRoot}" }
+      "options": {
+        "cwd": "{projectRoot}"
+      }
     },
     "lint": {
-      "command": "uv run ruff check {projectRoot}"
+      "command": "uv run ruff check {projectRoot} && uv run ruff format --check {projectRoot}"
     },
     "format": {
       "command": "uv run ruff format {projectRoot}"
     }
+  },
+  "namedInputs": {
+    "default": [
+      "{projectRoot}/**/*",
+      "{workspaceRoot}/uv.lock",
+      "{workspaceRoot}/pyproject.toml"
+    ]
   }
 }

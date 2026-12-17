@@ -1,0 +1,22 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "news-updater",
+  "projectType": "application",
+  "namedInputs": {
+    "default": [
+      "{projectRoot}/**/*",
+      "{workspaceRoot}/Cargo.toml",
+      "{workspaceRoot}/Cargo.lock"
+    ]
+  },
+  "targets": {
+    "lint": {
+      "command": "cargo fmt --check && cargo clippy --all-targets -- -D warnings",
+      "options": { "cwd": "{projectRoot}" }
+    },
+    "test": {
+      "command": "cargo test",
+      "options": { "cwd": "{projectRoot}" }
+    }
+  }
+}
