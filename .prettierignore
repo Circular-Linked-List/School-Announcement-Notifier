@@ -4,3 +4,8 @@ pnpm-lock.yaml
 # skills
 .claude/skills
 .agents/skills
+
+# dist
+.cloudflare/
+.next/
+out/
