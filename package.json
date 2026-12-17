@@ -24,8 +24,11 @@
     }
   },
   "lint-staged": {
-    "*.{ts,js,mts,mjs,cts,cjs,json,jsonc,md,css,html,yaml}": "prettier --write",
-    "*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}": "eslint --fix",
+    "*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}": [
+      "eslint --fix",
+      "prettier --write"
+    ],
+    "*.{json,jsonc,md,css,html,yaml}": "prettier --write",
     "*.py": [
       "uv run ruff check --fix",
       "uv run ruff format"
