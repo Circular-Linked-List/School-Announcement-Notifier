@@ -69,8 +69,9 @@ def import_jsonl(
     """Upsert by newsId. Text is stored as-is: get-news already normalized it.
 
     split=None (news.jsonl) leaves an already assigned split alone.
-    labels: rows with a non-empty "labels" raise LabeledRows unless labels is
-    "overwrite" (replace stored labels) or "skip" (text only).
+    labels: rows with a non-empty "labels", or "labeled": true (reviewed, no label
+    applies), raise LabeledRows unless labels is "overwrite" (replace stored
+    labels) or "skip" (text only).
     """
     rows = []
     labeled = {}
@@ -81,8 +82,8 @@ def import_jsonl(
         if not row.get("id"):
             raise ValueError(f"{path.name}:{n}: missing id, re-run get-news")
         rows.append((row["id"], row["title"], row["content"], split))
-        if row.get("labels"):
-            labeled[row["id"]] = row["labels"]
+        if row.get("labels") or row.get("labeled"):
+            labeled[row["id"]] = row.get("labels") or []
     if labeled and labels is None:
         raise LabeledRows(len(labeled))
     with db:

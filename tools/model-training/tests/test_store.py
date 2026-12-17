@@ -95,6 +95,17 @@ def test_import_labeled_rows() -> None:
         store.import_jsonl(db, f, labels="overwrite")
         assert store.get_news(db, "1")["labels"] == ["a.b"]
 
+        # Reviewed with no label applying: still counts as labeled.
+        row = {"id": "2", "title": "t", "content": "c", "labels": [], "labeled": True}
+        f.write_text(json.dumps(row) + "\n", "utf-8")
+        try:
+            store.import_jsonl(db, f)
+            raise AssertionError("expected LabeledRows")
+        except store.LabeledRows:
+            pass
+        store.import_jsonl(db, f, labels="overwrite")
+        assert [d["id"] for d in store.dataset(db, "labeled")] == ["1", "2"]
+
 
 if __name__ == "__main__":
     test_store()
