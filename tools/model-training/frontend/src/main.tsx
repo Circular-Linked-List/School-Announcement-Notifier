@@ -1,4 +1,4 @@
-import { StrictMode, useEffect, useState } from 'react';
+import { StrictMode, useCallback, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import Markdown from 'react-markdown';
 import {
@@ -111,21 +111,14 @@ function App() {
   const [training, setTraining] = useState(false);
 
   const fail = (e: Error) => setMessage(`Error: ${e.message}`);
-  const fetchList = () =>
-    api<NewsSummary[]>(
-      `/news?${new URLSearchParams({ status, q: query, label: labelFilter, split: splitFilter })}`,
-    );
+  const fetchList = useCallback(
+    () =>
+      api<NewsSummary[]>(
+        `/news?${new URLSearchParams({ status, q: query, label: labelFilter, split: splitFilter })}`,
+      ),
+    [status, query, labelFilter, splitFilter],
+  );
   const refreshStats = () => api<Stats>('/stats').then(setStats);
-
-  useEffect(() => {
-    api<string[]>('/labels').then(setLabels).catch(fail);
-    refreshStats().catch(fail);
-    api<{ running: boolean }>('/train')
-      .then((s) => s.running && watchTraining())
-      .catch(fail);
-    const id = new URLSearchParams(location.search).get('id');
-    if (id) open(id).catch(fail);
-  }, []);
 
   useEffect(() => {
     let stale = false; // typing in the search box fires overlapping requests
@@ -137,14 +130,14 @@ function App() {
     return () => {
       stale = true;
     };
-  }, [status, query, labelFilter, splitFilter]);
+  }, [fetchList]);
 
-  const open = async (id: string) => {
-    const news = await api<News>(`/news/${id}`);
+  const show = (news: News, id: string) => {
     setCurrent(news);
     setChecked(new Set(news.labels));
     setUrlId(id);
   };
+  const open = async (id: string) => show(await api<News>(`/news/${id}`), id);
 
   const close = () => {
     setCurrent(null);
@@ -218,6 +211,19 @@ function App() {
     ws.onmessage = (e) => setLog((prev) => [...prev, e.data]);
     ws.onclose = () => setTraining(false);
   };
+
+  useEffect(() => {
+    api<string[]>('/labels').then(setLabels).catch(fail);
+    refreshStats().catch(fail);
+    api<{ running: boolean }>('/train')
+      .then((s) => s.running && watchTraining())
+      .catch(fail);
+    const id = new URLSearchParams(location.search).get('id');
+    if (id)
+      api<News>(`/news/${id}`)
+        .then((n) => show(n, id))
+        .catch(fail);
+  }, []);
 
   const startTraining = async () => {
     await api('/train', { method: 'POST' });
