@@ -7,7 +7,7 @@
     "typecheck": "nx run-many -t typecheck",
     "lint": "pnpm nx run-many -t lint",
     "lint:fix": "pnpm nx run-many -t lint --fix",
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "nx run-many -t test",
     "tool:model-training": "pnpm --filter model-training-frontend build && uv run model-training",
     "tool:get-news": "pnpm --filter get-news build",
     "script:gen-labels": "node scripts/gen-labels.mjs",
