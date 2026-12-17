@@ -12,6 +12,20 @@ dependencies = [
     "uvicorn[standard]>=0.57.0",
 ]
 
+# Only needed to train, several GB: uv sync --all-packages --group train
+[dependency-groups]
+train = [
+    "onnx>=1.23.2",
+    "onnxruntime>=1.32.0",
+    "onnxscript>=0.7.2",
+    "torch>=2.15.0",
+    "transformers>=5.27.1",
+]
+
+# PyPI's Windows build of torch is CPU only.
+[tool.uv.sources]
+torch = [{ index = "pytorch-cu132", marker = "sys_platform == 'win32'" }]
+
 [project.scripts]
 model-training = "model_training:main"
 

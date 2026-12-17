@@ -15,10 +15,8 @@
       }
     },
     "test": {
-      "command": "uv run python tests/test_store.py",
-      "options": {
-        "cwd": "{projectRoot}"
-      }
+      "command": "uv run python tests/test_store.py && uv run python tests/test_train.py",
+      "options": { "cwd": "{projectRoot}" }
     },
     "lint": {
       "command": "uv run ruff check {projectRoot} && uv run ruff format --check {projectRoot}"
