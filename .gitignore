@@ -19,6 +19,7 @@ Desktop.ini
 __pycache__/
 .ruff_cache/
 .pytest_cache/
+*.tsbuildinfo
 
 # dist
 dist/
