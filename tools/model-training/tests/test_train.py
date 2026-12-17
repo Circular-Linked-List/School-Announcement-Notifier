@@ -12,6 +12,12 @@ def test_train() -> None:
         raise AssertionError("expected SystemExit without a val split")
     except SystemExit as e:
         assert "split val" in str(e)
+    bad = row("pool") | {"labels": ["no.such-label"]}
+    try:
+        train.split_rows([bad, row("val"), row("test")])
+        raise AssertionError("expected SystemExit for an unknown label")
+    except SystemExit as e:
+        assert "no.such-label (1)" in str(e)
 
     golds = [[1.0, 0.0], [1.0, 1.0], [0.0, 0.0]]
     probs = [[0.9, 0.3], [0.4, 0.8], [0.2, 0.1]]
