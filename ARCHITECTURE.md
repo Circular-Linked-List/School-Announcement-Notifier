@@ -81,7 +81,17 @@ A manually triggered tool that fetches a target number of announcements (current
 
 ### `tools/model-training`
 
-Local labeling + training tool for the classification model. A FastAPI backend (Python) stores imported announcements and labels in a local SQLite file (`data.db`) and runs training as a subprocess, streaming its log over a WebSocket. The UI in `frontend/` is React + Vite + shadcn/ui; its API types are generated from FastAPI's OpenAPI (`gen-types`). Start it with `nx run model-training:dev`. Training currently only exports the labeled dataset to `out/dataset.jsonl`; it is expected to produce the ONNX model that `news-updater` loads.
+Local labeling + training tool for the classification model. A FastAPI backend (Python) stores imported announcements and labels in a local SQLite file (`data.db`) and runs training as a subprocess, streaming its log over a WebSocket. The UI in `frontend/` is React + Vite + shadcn/ui; its API types are generated from FastAPI's OpenAPI (`gen-types`). Start it with `nx run model-training:dev`.
+
+Training fine-tunes a Chinese BERT on split `pool`, picks the epoch and the threshold on `val`, and scores `test`. It writes `model.onnx`, `tokenizer.json` and `model.json` (label order and threshold) to `out/`, for `news-updater` to load. It needs extra packages (several GB) and, in practice, an NVIDIA GPU:
+
+```
+uv sync --all-packages --group train
+cd tools/model-training
+uv run python -m model_training.train --data data/news-labeled.jsonl
+```
+
+Without `--data`, as when started from the UI, it trains on `data.db`. `data/news-labeled.jsonl` was labeled by Claude and has not been reviewed by a person, so test scores measure agreement with those labels.
 
 ### `api/`
 
@@ -104,7 +114,7 @@ Types for the web and backend code are generated from `api/openapi.yaml`.
 
 ### Text preprocessing
 
-The text used for training and the text used for inference must be processed the same way. `get-news` converts HTML to Markdown, removes images and bold markers, and applies NFKC normalization. `news-updater` has to match this, or model accuracy may drop.
+The text used for training and the text used for inference must be processed the same way. `get-news` converts HTML to Markdown, removes images and bold markers, and applies NFKC normalization. `news-updater` has to match this, or model accuracy may drop. The model input is the title, a newline, then the content (`to_text` in `train.py`); `tokenizer.json` already includes the truncation.
 
 ### Identifying announcements
 

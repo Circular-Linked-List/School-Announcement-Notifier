@@ -16,3 +16,8 @@ dev = ["ruff"]
 members = [
     "tools/model-training",
 ]
+
+[[tool.uv.index]]
+name = "pytorch-cu132"
+url = "https://download.pytorch.org/whl/cu132"
+explicit = true
