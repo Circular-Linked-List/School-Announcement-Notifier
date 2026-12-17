@@ -4,7 +4,7 @@ import tseslint from 'typescript-eslint';
 import globals from 'globals';
 
 export default defineConfig(
-  globalIgnores(['**/dist/', '**/.cloudflare/']),
+  globalIgnores(['**/dist/', '**/.cloudflare/', '**/.next', '**/.out']),
   js.configs.recommended,
   tseslint.configs.recommended,
   {
