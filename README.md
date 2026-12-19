@@ -17,4 +17,4 @@ See [ARCHITECTURE](./ARCHITECTURE.md)
 
 ## Licenses
 
-[MIT](./LICENSE)
+[AGPL-3.0-or-later](./LICENSE)
