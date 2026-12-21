@@ -211,6 +211,8 @@ def train(parts: dict[str, list[dict]], a: argparse.Namespace) -> None:
             optimizer.step()
             schedule.step()
             optimizer.zero_grad()
+            if device == "mps" and step % 5 == 0:
+                torch.mps.empty_cache()
             losses.append(loss.item())
             if step % 20 == 0 or step == per_epoch:
                 print(
