@@ -29,6 +29,7 @@ target/
 
 # local
 docs/notes/reports
+*.bak
 
 # model-training
 tools/model-training/data.db
