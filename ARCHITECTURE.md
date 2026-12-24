@@ -69,7 +69,7 @@ The API service, deployed on Cloudflare Workers. Written in TypeScript.
 
 ### `apps/web`
 
-The frontend, built with Next.js (through vinext) and running on Cloudflare Workers. Written in TypeScript.
+The frontend, built with Next.js (through vinext) and running on Cloudflare Workers. Using SSR for the skeleton and CSR for the content. Written in TypeScript.
 
 ### `apps/dc-bot`
 
