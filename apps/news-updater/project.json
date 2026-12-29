@@ -17,6 +17,10 @@
     "test": {
       "command": "cargo test",
       "options": { "cwd": "{projectRoot}" }
+    },
+    "format": {
+      "command": "cargo fmt",
+      "options": { "cwd": "{projectRoot}" }
     }
   }
 }
